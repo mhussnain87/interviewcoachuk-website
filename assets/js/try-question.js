@@ -57,9 +57,9 @@
       var rating = Math.max(1, Math.min(4, Math.round(Number(c.rating) || 1)));
       var li = el("li");
       var head = el("div", "try-crit-head");
-      var name = c.label || c.aspect || "";
+      var name = c.aspect || "";
       head.appendChild(el("span", "try-crit-name", name));
-      head.appendChild(el("span", "try-crit-label", rating + "/4"));
+      head.appendChild(el("span", "try-crit-label", c.label || ""));
       var bar = el("div", "try-bar");
       bar.setAttribute("role", "img");
       bar.setAttribute("aria-label", name + ": " + rating + " out of 4");
