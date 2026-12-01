@@ -320,6 +320,45 @@ h1{font-weight:800}
 .sticky-cta a{background:var(--gold);color:#fff;text-decoration:none;font-weight:700;font-size:.85rem;padding:9px 16px;border-radius:10px;white-space:nowrap}
 body{padding-bottom:64px}
 }
+/* "Try one question free" box (assets/js/try-question.js) */
+.try-q{background:#F2F8FB;border:1px solid var(--border);border-top:4px solid var(--gold);border-radius:14px;padding:22px 22px 20px;margin:2rem 0 .6rem}
+article .try-q h2{margin:0 0 14px;font-size:1.35rem}
+.try-qs{border:0;margin:0 0 16px}
+.try-qs legend,.try-label{display:block;font-weight:600;color:var(--navy);font-size:.95rem;margin-bottom:8px}
+.try-qs label{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 13px;margin-bottom:8px;cursor:pointer;font-size:.95rem;line-height:1.45;color:#374151}
+.try-qs label:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.try-qs input{margin-top:3px;accent-color:var(--gold);flex:none;width:18px;height:18px}
+.try-q textarea{display:block;width:100%;min-height:170px;resize:vertical;font:inherit;font-size:16px;line-height:1.55;color:var(--text-dark);background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px}
+.try-q textarea:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
+.try-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px}
+.try-count{font-size:.85rem;color:var(--text-muted)}
+.try-count.try-ok{color:#0f7a4b}
+.try-btn,.try-cta{display:inline-block;background:var(--gold);color:#fff;border:0;border-radius:10px;padding:12px 22px;font:inherit;font-weight:600;font-size:.95rem;cursor:pointer;text-decoration:none;text-align:center}
+.try-btn:hover:not(:disabled),article a.try-cta:hover{background:#1391a5}
+.try-btn:disabled{background:#9fb3c2;cursor:not-allowed}
+.try-q[aria-busy="true"] .try-btn{cursor:progress}
+.try-status{margin:14px 0 0;padding:12px 14px;border-radius:10px;font-size:.93rem}
+.try-status.try-loading{background:#E3F6F9;color:var(--navy)}
+.try-status.try-loading::before{content:'';display:inline-block;width:14px;height:14px;margin-right:9px;vertical-align:-2px;border:2px solid var(--gold);border-right-color:transparent;border-radius:50%;animation:try-spin .8s linear infinite}
+.try-status.try-error{background:#FDECEC;color:#8a1c1c;border:1px solid #f5c2c2}
+@keyframes try-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.try-status.try-loading::before{animation:none}}
+.try-result{margin-top:16px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px}
+article .try-verdict{font-weight:600;color:var(--navy);font-size:1.02rem;margin:0 0 14px}
+.try-result ul.try-criteria{list-style:none;margin:0 0 16px;padding:0}
+.try-criteria li{margin:0 0 12px}
+.try-crit-head{display:flex;justify-content:space-between;gap:10px;font-size:.9rem;margin-bottom:5px}
+.try-crit-name{font-weight:600;color:var(--navy)}
+.try-crit-label{color:var(--text-muted);text-align:right}
+.try-bar{height:8px;background:#E3EAF2;border-radius:99px;overflow:hidden}
+.try-fill{display:block;height:100%;border-radius:99px;background:var(--gold)}
+.try-fill.try-r1{background:#d9534f}.try-fill.try-r2{background:#e8a33d}
+.try-fix{background:#E3F6F9;border-left:4px solid var(--gold);border-radius:0 10px 10px 0;padding:12px 14px;margin-bottom:16px}
+.try-fix strong{display:block;font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+article .try-fix p{margin:0;font-size:.95rem}
+article a.try-cta{display:block;border-bottom:0;color:#fff}
+article .try-note{font-size:.8rem;color:var(--text-muted);margin:0 0 2rem}
+@media(max-width:520px){.try-q{padding:18px 14px 16px;margin-left:-.5rem;margin-right:-.5rem}.try-btn{width:100%}.try-row{flex-direction:column;align-items:stretch}.try-count{text-align:right}}
 </style>
 
 </head>
@@ -371,6 +410,30 @@ body{padding-bottom:64px}
 
 </div>
 <!-- /icuk-cta -->
+
+<!-- try-q -->
+<section class="try-q" id="try-q" aria-labelledby="try-q-h">
+  <h2 id="try-q-h">Try one question free</h2>
+  <form novalidate>
+    <fieldset class="try-qs">
+      <legend>Choose a question</legend>
+      <label><input type="radio" name="try-question" value="band6_led_team" checked><span>Tell me about a time you led a team through a challenging situation</span></label>
+      <label><input type="radio" name="try-question" value="band6_risk"><span>Describe a time you identified a risk and took action to address it</span></label>
+      <label><input type="radio" name="try-question" value="band6_difficult_conversation"><span>Tell me about a time you had a difficult conversation with a colleague or patient</span></label>
+    </fieldset>
+    <label class="try-label" for="try-answer">Your answer</label>
+    <textarea id="try-answer" rows="7" maxlength="1500" aria-describedby="try-count"></textarea>
+    <div class="try-row">
+      <span id="try-count" class="try-count">0 / 1,500 (150 minimum)</span>
+      <button type="submit" id="try-submit" class="try-btn" disabled>Get feedback</button>
+    </div>
+  </form>
+  <p id="try-status" class="try-status" role="status" aria-live="polite" hidden></p>
+  <div id="try-result" class="try-result" aria-live="polite" hidden></div>
+</section>
+<p class="try-note">Your answer is sent to our AI coach for feedback and is not stored.</p>
+<script src="/assets/js/try-question.js" defer></script>
+<!-- /try-q -->
 
 <h2 id="what-to-expect-at-an-nhs-band-6-interview">What to expect at an NHS Band 6 interview</h2>
 <p>Band 6 roles are senior positions. You're expected to demonstrate clinical competence, leadership, and the ability to manage risk. Most NHS trusts use competency-based questions aligned to the NHS Leadership Framework and the NHS Constitution values.</p>
