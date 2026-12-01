@@ -9,6 +9,7 @@
   gtag('config', 'AW-18110209291');
   gtag('config', 'G-P3SRBY2918');
 </script>
+<script src="/assets/js/store-click.js" defer></script>
 <meta charset="utf-8">
 <meta name="apple-itunes-app" content="app-id=6754808754">
 <meta name="color-scheme" content="light">
@@ -70,9 +71,19 @@
       campaign_token: campaign,
       traffic_source: src || 'direct',
       store: isAndroid ? 'play' : 'appstore',
+      transport_type: 'beacon'
+    });
+    // store_click: same event as assets/js/store-click.js; redirect waits 300 ms max.
+    var placement = (params.get("ct") || params.get("utm_campaign") || "")
+      .toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 100) || "unknown";
+    gtag('event', 'store_click', {
+      store: isAndroid ? 'android' : 'ios',
+      placement: placement,
+      page: location.pathname,
+      transport_type: 'beacon',
       event_callback: go
     });
-    setTimeout(go, 800);
+    setTimeout(go, 300);
   }
 })();
 </script>

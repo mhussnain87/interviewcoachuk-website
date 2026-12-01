@@ -280,7 +280,19 @@ def build_page(tpl, keyword, slug, code, data, today):
         cta_end,
     ])
     page = page.replace(art.group(0), "<article>\n" + new_article + "\n  </article>", 1)
-    return retag(page, code)
+    return retag(with_store_click(page), code)
+
+STORE_CLICK_TAG = '<script src="/assets/js/store-click.js" defer></script>'
+GA4_CONFIG = "  gtag('config', 'G-P3SRBY2918');\n</script>\n"
+
+def with_store_click(page: str) -> str:
+    """Make sure the page loads the shared store_click tracker once, right
+    after the GA4 config block (the template normally has it already)."""
+    if STORE_CLICK_TAG in page:
+        return page
+    if GA4_CONFIG not in page:
+        sys.exit("ERROR: GA4 config block not found in template")
+    return page.replace(GA4_CONFIG, GA4_CONFIG + STORE_CLICK_TAG + "\n", 1)
 
 def main():
     ap = argparse.ArgumentParser()

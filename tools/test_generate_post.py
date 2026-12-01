@@ -51,6 +51,18 @@ class NewPostTags(unittest.TestCase):
         self.assertNotIn("nhs-band-7", head)
         self.assertNotIn("Band 7", head)
 
+    def test_loads_store_click_once_after_ga4(self):
+        self.assertEqual(self.page.count("/assets/js/store-click.js"), 1)
+        self.assertIn(gp.GA4_CONFIG + gp.STORE_CLICK_TAG, self.page)
+
+    def test_store_click_added_when_template_lacks_it(self):
+        tpl = open(gp.TEMPLATE, encoding="utf-8").read().replace(gp.STORE_CLICK_TAG + "\n", "")
+        self.assertNotIn("store-click.js", tpl)
+        page = gp.build_page(tpl, "pharmacist interview questions",
+                             "pharmacist-interview-questions-uk", "pharmacist",
+                             gp.SAMPLE_DATA, datetime.date(2026, 11, 7))
+        self.assertEqual(page.count("/assets/js/store-click.js"), 1)
+
     def test_default_code_from_slug(self):
         self.assertEqual(gp.default_code("pharmacist-interview-questions-uk"), "pharmacist")
         self.assertEqual(gp.default_code("why-do-you-want-to-work-here-interview-answer"),
