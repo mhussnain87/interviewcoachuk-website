@@ -1,11 +1,18 @@
 /* "Try one question free" box on the NHS Band 6 guide.
  * Sends {questionId, answer} to webTryQuestion and shows the AI feedback.
- * GA4 events: try_start, try_submit, try_result, try_error.
- * The app CTA in the result is a /get/ link, so store-click.js counts it. */
+ * GA4 events: try_start, try_submit, try_result, try_error, try_locked_view.
+ * After a successful result the box is locked in this browser for 7 days
+ * (localStorage; if storage is blocked the box simply stays open).
+ * Every app CTA is a /get/?ct=… link, so store-click.js counts it:
+ *   b6-try        result just shown on this page load
+ *   b6-try-used   locked card on a later visit within 7 days
+ *   b6-try-limit  under a VISITOR_LIMIT / DAILY_CAP error */
 (function () {
   var API = "https://us-central1-interviewcoachuk.cloudfunctions.net/webTryQuestion";
   var MIN = 150, MAX = 1500, TIMEOUT_MS = 45000;
   var FALLBACK = "Sorry, we couldn't get feedback just now. Please try again in a minute.";
+  var USED_KEY = "icuk_b6_try_used", LOCK_MS = 7 * 24 * 60 * 60 * 1000;
+  var LIMIT_CODES = { VISITOR_LIMIT: 1, DAILY_CAP: 1 };
 
   var box = document.getElementById("try-q");
   if (!box) return;
@@ -15,10 +22,27 @@
   var btn = document.getElementById("try-submit");
   var status = document.getElementById("try-status");
   var result = document.getElementById("try-result");
-  var busy = false, started = false;
+  var busy = false, started = false, locked = false, limitCta = null;
 
   function track(name, params) {
     try { if (typeof window.gtag === "function") window.gtag("event", name, params || {}); } catch (e) {}
+  }
+
+  /* All storage access is wrapped: some browsers throw on any localStorage touch. */
+  function usedRecently() {
+    try {
+      var raw = window.localStorage.getItem(USED_KEY);
+      if (!raw) return false;
+      var t = Number(JSON.parse(raw).t);
+      var age = Date.now() - t;
+      if (t && age >= 0 && age < LOCK_MS) return true;
+      window.localStorage.removeItem(USED_KEY);
+    } catch (e) {}
+    return false;
+  }
+
+  function markUsed() {
+    try { window.localStorage.setItem(USED_KEY, JSON.stringify({ t: Date.now() })); } catch (e) {}
   }
 
   function fmt(n) { return n.toLocaleString("en-GB"); }
@@ -49,6 +73,34 @@
     return e;
   }
 
+  function ctaLink(text, ct) {
+    var a = el("a", "try-cta", text);
+    a.href = "/get/?ct=" + ct;
+    return a;
+  }
+
+  /* Replace the form with a short card. afterResult: the result from this
+   * page load stays above it and the card's button takes its placement. */
+  function lock(afterResult) {
+    if (locked) return;
+    locked = true;
+    form.hidden = true;
+    clearLimitCta();
+    var old = result.querySelector(".try-cta");
+    if (old) old.parentNode.removeChild(old);
+    var card = el("div", "try-result try-locked");
+    card.appendChild(el("p", "try-verdict", "You've had your free try this week"));
+    card.appendChild(el("p", null, "Get feedback on all 315 questions in the app"));
+    card.appendChild(ctaLink("Get the app", afterResult ? "b6-try" : "b6-try-used"));
+    result.parentNode.insertBefore(card, result.nextSibling);
+    track("try_locked_view", { reason: afterResult ? "after_result" : "returning" });
+  }
+
+  function clearLimitCta() {
+    if (limitCta && limitCta.parentNode) limitCta.parentNode.removeChild(limitCta);
+    limitCta = null;
+  }
+
   function render(data) {
     result.textContent = "";
     result.appendChild(el("p", "try-verdict", data.verdict));
@@ -77,15 +129,20 @@
       fix.appendChild(el("p", null, data.keyFix));
       result.appendChild(fix);
     }
-    var cta = el("a", "try-cta", "Practise all 315 questions in the app");
-    cta.href = "/get/?ct=b6-try";
-    result.appendChild(cta);
+    result.appendChild(ctaLink("Practise all 315 questions in the app", "b6-try"));
     result.hidden = false;
   }
 
   function fail(code, message) {
     result.hidden = true;
     showStatus("error", message || FALLBACK);
+    clearLimitCta();
+    if (LIMIT_CODES[code]) {
+      limitCta = el("div", "try-limit");
+      limitCta.style.marginTop = "12px";
+      limitCta.appendChild(ctaLink("Get feedback on all 315 questions in the app", "b6-try-limit"));
+      status.parentNode.insertBefore(limitCta, status.nextSibling);
+    }
     track("try_error", { error_code: String(code || "UNKNOWN").slice(0, 100) });
   }
 
@@ -98,6 +155,7 @@
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     if (busy || btn.disabled) return;
+    if (usedRecently()) return lock(false);
     var questionId = chosen();
     var text = answer.value.trim().slice(0, MAX);
     busy = true;
@@ -105,6 +163,7 @@
     btn.textContent = "Getting feedback…";
     box.setAttribute("aria-busy", "true");
     result.hidden = true;
+    clearLimitCta();
     showStatus("loading", "Our AI coach is reading your answer. This usually takes 10 to 20 seconds.");
     track("try_submit", { question_id: questionId });
 
@@ -124,6 +183,8 @@
         }
         showStatus("", "");
         render(data);
+        markUsed();
+        lock(true);
         track("try_result", { verdict: String(data.verdict).slice(0, 100), question_id: questionId });
         if (result.scrollIntoView) result.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
@@ -138,5 +199,6 @@
     });
   });
 
+  if (usedRecently()) lock(false);
   update();
 })();
